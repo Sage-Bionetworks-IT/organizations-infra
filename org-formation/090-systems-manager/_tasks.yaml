@@ -50,3 +50,18 @@ StackArmorAgentInstallation:
     TargetTagValue: install-stack-armor-agent
     ScriptUrl: https://raw.githubusercontent.com/Sage-Bionetworks/infra-utils/v1.0.11/stack-armor/install-nessus-agent.sh
     ScriptParameters: STACK_ARMOR_KEY:/stack-armor/install-nessus-key
+
+# Email alerts when the scheduled script execution Lambda fails. When it fails,
+# no Automation execution starts, so nothing appears in the Automation console.
+SystemsManagerLambdaAlarms:
+  Type: update-stacks
+  DependsOn:
+    - StackArmorAgentInstallation
+  Template: Lambda-Failure-Alarms.yaml
+  StackName: !Sub '${resourcePrefix}-${appName}-lambda-alarms'
+  StackDescription: Alarms for the scheduled Systems Manager script execution Lambda
+  DefaultOrganizationBindingRegion: !Ref primaryRegion
+  DefaultOrganizationBinding:
+    Account: !Ref accountId
+  Parameters:
+    AlarmEmail: it-alert-inbox@sagebase.org
