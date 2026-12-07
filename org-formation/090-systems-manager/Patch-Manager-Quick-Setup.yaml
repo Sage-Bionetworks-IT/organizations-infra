@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Systems Manager Quick Setup patch policy (Patch Manager). Scans and installs
-  patches across the organization. Deploy to the organization management
-  account (or a delegated administrator) in the home region.
+  patches across the organization. Deploy only to the organization management
+  account in the home region. It does not work when deployed to a delegated
+  administrator account that is not the organization management account.
 
 Parameters:
   CreateLocalDeploymentRoles:
