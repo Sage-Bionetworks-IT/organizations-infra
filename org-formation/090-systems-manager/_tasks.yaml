@@ -70,6 +70,18 @@ PatchMembers:
   Parameters:
     ManagementAccountNumber: !Ref accountId
 
+# Systems Manager Quick Setup patch policy. Quick Setup organization policies
+# must be deployed from the organization management account in the home
+# region. A delegated administrator account is not supported.
+PatchManagerQuickSetup:
+  Type: update-stacks
+  Template: Patch-Manager-Quick-Setup.yaml
+  StackName: !Sub '${resourcePrefix}-${appName}-patch-manager-quick-setup'
+  StackDescription: Systems Manager Quick Setup patch policy (Patch Manager)
+  DefaultOrganizationBindingRegion: !Ref primaryRegion
+  DefaultOrganizationBinding:
+    Account: !Ref MasterAccount
+
 # This will run the Stack Armor Nessus installation script each day
 # on any EC2 in us-east-1 tagged with execute-script:install-stack-armor-agent
 # Since the script is idempotent, running every day ensures the script
@@ -98,15 +110,3 @@ StackArmorAgentInstallation:
     TargetTagValue: install-stack-armor-agent
     ScriptUrl: https://raw.githubusercontent.com/Sage-Bionetworks/infra-utils/v1.0.11/stack-armor/install-nessus-agent.sh
     ScriptParameters: STACK_ARMOR_KEY:/stack-armor/install-nessus-key
-
-# Systems Manager Quick Setup patch policy. Quick Setup organization policies
-# must be deployed from the organization management account in the home
-# region. A delegated administrator account is not supported.
-PatchManagerQuickSetup:
-  Type: update-stacks
-  Template: Patch-Manager-Quick-Setup.yaml
-  StackName: !Sub '${resourcePrefix}-${appName}-patch-manager-quick-setup'
-  StackDescription: Systems Manager Quick Setup patch policy (Patch Manager)
-  DefaultOrganizationBindingRegion: !Ref primaryRegion
-  DefaultOrganizationBinding:
-    Account: !Ref MasterAccount
