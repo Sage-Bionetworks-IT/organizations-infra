@@ -19,8 +19,7 @@ Parameters:
     AllowedValues: ['true', 'false']
     Description: >-
       Create the AWS-QuickSetup-SSM-RoleForEnablingExplorer role that Quick Setup
-      requires in the management account. Set to false if the role already exists
-      (for example, after completing Quick Setup onboarding in the console).
+      requires in the management account.
   LocalDeploymentAdministrationRoleName:
     Type: String
     Default: AWS-QuickSetup-StackSet-Local-AdministrationRole
@@ -45,6 +44,7 @@ Conditions:
 Resources:
   # Required by Quick Setup in the management account. Normally created by the
   # console during onboarding. Grants the AWS-EnableExplorer runbook permissions.
+  # https://docs.aws.amazon.com/systems-manager/latest/userguide/quick-setup-getting-started.html
   QuickSetupExplorerRole:
     Type: AWS::IAM::Role
     Condition: CreateExplorerRoleCondition
