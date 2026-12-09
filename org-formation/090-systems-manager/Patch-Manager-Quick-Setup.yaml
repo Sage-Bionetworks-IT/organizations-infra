@@ -227,6 +227,41 @@ Resources:
                   Values:
                     - Security
 
+  SecurityOnlyBaselineAlmaLinux:
+    Type: AWS::SSM::PatchBaseline
+    Properties:
+      Name: org-security-only-almalinux
+      Description: Approves only Security classification patches for ALMA_LINUX
+      OperatingSystem: ALMA_LINUX
+      PatchGroups: []
+      ApprovalRules:
+        PatchRules:
+          - ApproveAfterDays: 0
+            ComplianceLevel: UNSPECIFIED
+            EnableNonSecurity: false
+            PatchFilterGroup:
+              PatchFilters:
+                - Key: CLASSIFICATION
+                  Values:
+                    - Security
+
+  SecurityOnlyBaselineWindows:
+    Type: AWS::SSM::PatchBaseline
+    Properties:
+      Name: org-security-only-windows
+      Description: Approves only SecurityUpdates classification patches for WINDOWS
+      OperatingSystem: WINDOWS
+      PatchGroups: []
+      ApprovalRules:
+        PatchRules:
+          - ApproveAfterDays: 0
+            ComplianceLevel: UNSPECIFIED
+            PatchFilterGroup:
+              PatchFilters:
+                - Key: CLASSIFICATION
+                  Values:
+                    - SecurityUpdates
+
   SecurityOnlyBaselineSuse:
     Type: AWS::SSM::PatchBaseline
     Properties:
@@ -278,7 +313,13 @@ Resources:
               "MACOS":{"value":"arn:aws:ssm:us-east-1:075727635805:patchbaseline/pb-0ee4f94581368c0d4","label":"AWS-MacOSDefaultPatchBaseline",
               "description":"Default Patch Baseline for MacOS Provided by AWS.", "disabled":false},
               "RASPBIAN":{"value":"arn:aws:ssm:us-east-1:075727635805:patchbaseline/pb-0ec16280999c5c75e",
-              "label":"AWS-RaspbianDefaultPatchBaseline", "description":"Default Patch Baseline for Raspbian Provided by AWS.", "disabled":false}}
+              "label":"AWS-RaspbianDefaultPatchBaseline", "description":"Default Patch Baseline for Raspbian Provided by AWS.", "disabled":false},
+              "WINDOWS":{"value":"arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:patchbaseline/${SecurityOnlyBaselineWindows}",
+              "label":"org-security-only-windows", "description":"Security-only patch baseline", "disabled":false},
+              "UBUNTU":{"value":"arn:aws:ssm:us-east-1:075727635805:patchbaseline/pb-0c7e89f711c3095f4",
+              "label":"AWS-UbuntuDefaultPatchBaseline", "description":"Default Patch Baseline for Ubuntu Provided by AWS.", "disabled":false},
+              "ALMA_LINUX":{"value":"arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:patchbaseline/${SecurityOnlyBaselineAlmaLinux}",
+              "label":"org-security-only-almalinux", "description":"Security-only patch baseline", "disabled":false}}
             PatchBaselineUseDefault: custom
             PatchBaselineRegion: us-east-1
             ConfigurationOptionsPatchOperation: ScanAndInstall
