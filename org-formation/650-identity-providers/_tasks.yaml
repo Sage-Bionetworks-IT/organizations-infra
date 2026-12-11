@@ -1226,7 +1226,8 @@ SynapseMonorepoBucketAccessPolicy:
                 "arn:aws:s3:::dev*",
                 "arn:aws:s3:::staging*",
                 "arn:aws:s3:::prod*",
-                "arn:aws:s3:::stopadportal.synapse.org"
+                "arn:aws:s3:::stopadportal.synapse.org",
+                "arn:aws:s3:::portal-*"
               ]
           }
         ]
@@ -1254,7 +1255,8 @@ SynapseMonorepoFileAccessPolicy:
                 "arn:aws:s3:::dev*/*",
                 "arn:aws:s3:::staging*/*",
                 "arn:aws:s3:::prod*/*",
-                "arn:aws:s3:::stopadportal.synapse.org/*"
+                "arn:aws:s3:::stopadportal.synapse.org/*",
+                "arn:aws:s3:::portal-*/*"
               ]
           }
         ]
