@@ -222,6 +222,7 @@ VantaStagingReadOnlyAccess:
       - !Ref DpeProdAccount
       - !Ref RapidDevAccount
       - !Ref SageCirroDevAccount
+      - !Ref DnTDevAccount
     Region: !Ref primaryRegion
   Parameters:
     ExternalId: "8AF32F0EC8E0DBC"
