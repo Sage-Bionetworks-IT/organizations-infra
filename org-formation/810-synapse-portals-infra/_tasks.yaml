@@ -1,0 +1,33 @@
+Parameters:
+  <<: !Include '../_parameters.yaml'
+
+# *.sageit.org
+
+StagingTestportalSynapseOrg: # staging.testportal.synapse.org
+  Type: update-stacks
+  Template: ./portal-site.yaml
+  StackName: 'portal-staging-testportal-synapse-org'
+  StackDescription: Setup bucket and distribution for staging.testportal.synapse.org
+  DefaultOrganizationBindingRegion: !Ref primaryRegion
+  DefaultOrganizationBinding:
+    Account: !Ref SageITAccount
+  Parameters:
+    DomainName: testportal.synapse.org
+    SubDomainName: staging
+    BucketName: 'portal-staging-testportal-synapse-org'
+    AcmCertificateArn: 'arn:aws:acm:us-east-1:797640923903:certificate/2aaffb79-8d04-4406-a782-74683e910ab1'
+    Aliases: staging.testportal.synapse.org
+
+ProdTestportalSynapseOrg: # prod.testportal.synapse.org
+  Type: update-stacks
+  Template: ./portal-site.yaml
+  StackName: 'portal-prod-testportal-synapse-org'
+  StackDescription: Setup bucket and distribution for testportal.synapse.org
+  DefaultOrganizationBindingRegion: !Ref primaryRegion
+  DefaultOrganizationBinding:
+    Account: !Ref SageITAccount
+  Parameters:
+    DomainName: testportal.synapse.org
+    SubDomainName: prod
+    BucketName: 'portal-prod-testportal-synapse-org'
+    AcmCertificateArn: 'arn:aws:acm:us-east-1:797640923903:certificate/2aaffb79-8d04-4406-a782-74683e910ab1'

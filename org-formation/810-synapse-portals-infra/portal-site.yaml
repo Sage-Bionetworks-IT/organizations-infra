@@ -1,0 +1,176 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Parameters:
+  DomainName:
+    Description: Domain of the portal (e.g. htan.synapse.org, mobiletoolbox.org).
+    Type: String
+    AllowedPattern: (?!-)[a-zA-Z0-9-.]{1,63}(?<!-)
+    ConstraintDescription: must be a valid DNS name.
+  SubDomainName:
+    Description: Environment sub domain (e.g. 'prod', 'staging'). Informational; aliases are set explicitly through Aliases.
+    Type: String
+    AllowedPattern: (?!-)[a-zA-Z0-9-.]{1,63}(?<!-)
+    ConstraintDescription: must be a valid DNS label.
+  AcmCertificateArn:
+    Description: ARN of the ACM certificate (us-east-1) covering every entry in Aliases. Only used when Aliases is not empty.
+    Type: String
+    AllowedPattern: "arn:aws:acm:us-east-1:.*"
+    ConstraintDescription: must be a valid ACM certificate ARN in us-east-1.
+  BucketName:
+    Description: Explicit, globally unique bucket name using the common prefix (<bucket-prefix>-<env>-<site>).
+    Type: String
+    AllowedPattern: "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+    ConstraintDescription: must be a valid S3 bucket name (lowercase letters, numbers and hyphens; no dots).
+  Aliases:
+    Description: >-
+      Comma-separated list of alternate domain names (CNAMEs). Leave empty when
+      creating the stack next to the old one; set during the cutover window.
+    Type: CommaDelimitedList
+    Default: ""
+  ViewerRequestFunctionArn:
+    Description: Optional ARN of a CloudFront Function (viewer-request) for site-specific redirects or URI rewrites.
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:cloudfront::[0-9]{12}:function/.+$"
+    ConstraintDescription: must be empty or a CloudFront Function ARN.
+  PriceClass:
+    Description: CloudFront price class.
+    Type: String
+    Default: PriceClass_100
+    AllowedValues:
+      - PriceClass_100
+      - PriceClass_200
+      - PriceClass_All
+  EnableSecurityHeaders:
+    Description: Attach the AWS managed SecurityHeadersPolicy response headers policy.
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  EnableIPv6:
+    Description: Enable IPv6 on the distribution (requires AAAA alias records in DNS).
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+
+Conditions:
+  HasAliases: !Not [!Equals [!Join [",", !Ref Aliases], ""]]
+  HasViewerRequestFunction: !Not [!Equals [!Ref ViewerRequestFunctionArn, ""]]
+  UseSecurityHeaders: !Equals [!Ref EnableSecurityHeaders, "true"]
+  UseIPv6: !Equals [!Ref EnableIPv6, "true"]
+
+Resources:
+  WebsiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref BucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  WebsiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebsiteBucket
+      PolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Sid: AllowCloudFrontOACRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${WebsiteBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Cloudfront}
+
+  CloudFrontOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Ref AWS::StackName
+        Description: !Sub OAC for ${BucketName}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Cloudfront:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub ${SubDomainName} ${DomainName}
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: !If [UseIPv6, true, false]
+        PriceClass: !Ref PriceClass
+        DefaultRootObject: index.html
+        Aliases: !If [HasAliases, !Ref Aliases, !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - HasAliases
+          - AcmCertificateArn: !Ref AcmCertificateArn
+            MinimumProtocolVersion: TLSv1.2_2021
+            SslSupportMethod: sni-only
+          # No aliases yet (pre-cutover): serve only on *.cloudfront.net
+          - CloudFrontDefaultCertificate: true
+        Origins:
+          - Id: S3Origin
+            DomainName: !GetAtt WebsiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt CloudFrontOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: S3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          # AWS managed cache policy "CachingOptimized"
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          # AWS managed response headers policy "SecurityHeadersPolicy"
+          ResponseHeadersPolicyId: !If
+            - UseSecurityHeaders
+            - 67f7725c-6f97-4210-82d7-5512b31e9d03
+            - !Ref AWS::NoValue
+          FunctionAssociations: !If
+            - HasViewerRequestFunction
+            - - EventType: viewer-request
+                FunctionARN: !Ref ViewerRequestFunctionArn
+            - !Ref AWS::NoValue
+        # SPA routing: unknown paths fall back to index.html
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 60
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 60
+
+Outputs:
+  CloudfrontId:
+    Description: ID of the CloudFront distribution
+    Value: !Ref Cloudfront
+    Export:
+      Name: !Sub ${AWS::Region}-${AWS::StackName}-CloudfrontId
+  CloudfrontEndpoint:
+    Description: URL of the CloudFront distribution
+    Value: !Sub https://${Cloudfront.DomainName}
+    Export:
+      Name: !Sub ${AWS::Region}-${AWS::StackName}-CloudfrontEndpoint
+  WebsiteBucket:
+    Description: Bucket containing the website content
+    Value: !Ref WebsiteBucket
+    Export:
+      Name: !Sub ${AWS::Region}-${AWS::StackName}-WebsiteBucket
