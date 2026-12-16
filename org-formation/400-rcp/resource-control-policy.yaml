@@ -66,6 +66,9 @@ Resources:
               - arn:aws:s3:::ran.synapse.org/*
               - arn:aws:s3:::staging-ran.synapse.org
               - arn:aws:s3:::staging-ran.synapse.org/*
+              # Exempt buckets used for Synaspe geo-location, which is based on public data
+              - arn:aws:s3:::geoloc.sagebase.org
+              - arn:aws:s3:::geoloc.sagebase.org/*
             Condition:
               Bool:
                 aws:SecureTransport: 'false'
