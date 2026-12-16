@@ -120,3 +120,8 @@ Redirects:
   Type: include
   DependsOn: [ AwsSso, ClientVpn ]
   Path: ./800-redirects/_tasks.yaml
+
+SynapsePortals:
+  Type: include
+  DependsOn: [ Types ]
+  Path: ./810-synapse-portals-infra/_tasks.yaml

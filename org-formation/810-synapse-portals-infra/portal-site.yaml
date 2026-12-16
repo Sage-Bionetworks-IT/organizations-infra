@@ -46,17 +46,11 @@ Parameters:
     Type: String
     Default: "false"
     AllowedValues: ["true", "false"]
-  EnableIPv6:
-    Description: Enable IPv6 on the distribution (requires AAAA alias records in DNS).
-    Type: String
-    Default: "false"
-    AllowedValues: ["true", "false"]
 
 Conditions:
   HasAliases: !Not [!Equals [!Join [",", !Ref Aliases], ""]]
   HasViewerRequestFunction: !Not [!Equals [!Ref ViewerRequestFunctionArn, ""]]
   UseSecurityHeaders: !Equals [!Ref EnableSecurityHeaders, "true"]
-  UseIPv6: !Equals [!Ref EnableIPv6, "true"]
 
 Resources:
   WebsiteBucket:
@@ -112,7 +106,7 @@ Resources:
         Comment: !Sub ${SubDomainName} ${DomainName}
         Enabled: true
         HttpVersion: http2and3
-        IPV6Enabled: !If [UseIPv6, true, false]
+        IPV6Enabled: false
         PriceClass: !Ref PriceClass
         DefaultRootObject: index.html
         Aliases: !If [HasAliases, !Ref Aliases, !Ref AWS::NoValue]

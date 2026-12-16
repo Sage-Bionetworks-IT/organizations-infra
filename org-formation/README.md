@@ -82,3 +82,9 @@ https://sagebionetworks.jira.com/browse/IT-3619
 - 800 [Redirects](./800-redirects) \
   Create S3 buckets used for HTTP 3xx redirects, and DNS CNAME records used by
   CDK applications.
+
+### Synapse Portals
+
+- 810 [Synapse Portals](./810-synapse-portals-infra) \
+  Create S3 buckets and CloudFront distributions that host the Synapse portal
+  single-page applications.
