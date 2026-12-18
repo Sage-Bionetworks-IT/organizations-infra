@@ -69,6 +69,15 @@ Org-formation manages deployments to specific accounts using
 
 Sceptre manages deployments to specific accounts with designated config folders (i.e. config/dev or config/prod).
 
+The [external-versions](.github/workflows/external-versions.yaml) workflow runs weekly to find references
+to outdated versions of templates published by the Sage-Bionetworks-IT SAM lambdas, macros and custom
+resources, and opens one PR per org-formation stage and per sceptre environment to update them. Open PRs
+are regenerated on each run, and closed once their directory has no updates left. Major version bumps
+are flagged in the PR description. Other
+references, e.g. to aws-infra templates, are not updated. References it can't update, because the
+newest release didn't publish the referenced file, are listed in a comment on the PR for their
+directory. It can be run locally with `pipx run .github/scripts/external_versions.py scan` (or `uv run`).
+
 
 ## Contributions
 Contributions are welcome.

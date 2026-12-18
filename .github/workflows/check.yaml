@@ -5,6 +5,9 @@ on:
     branches: ['*']
   push:
     branches: [master]
+  # Lets the external-versions workflow run checks on its PRs, because PRs opened with GITHUB_TOKEN
+  # don't trigger pull_request workflows
+  workflow_dispatch:
 
 permissions:
   contents: read
