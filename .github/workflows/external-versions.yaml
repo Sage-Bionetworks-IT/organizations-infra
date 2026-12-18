@@ -55,7 +55,7 @@ jobs:
           gh pr list --state open --limit 1000 --json headRefName \
             --jq '.[].headRefName | select(startswith("external-versions/"))' \
             > "$RUNNER_TEMP/open-branches.txt"
-          groups=$(python3 .github/scripts/external_versions.py scan \
+          groups=$(pipx run .github/scripts/external_versions.py scan \
             --alerts-file "$RUNNER_TEMP/alerts.md" --open-branches-file "$RUNNER_TEMP/open-branches.txt")
           echo "groups=$groups" >> "$GITHUB_OUTPUT"
           cat "$RUNNER_TEMP/alerts.md" >> "$GITHUB_STEP_SUMMARY"
@@ -78,7 +78,7 @@ jobs:
       - name: Apply updates
         env:
           EDITS: ${{ toJSON(matrix.edits) }}
-        run: printf '%s' "$EDITS" | python3 .github/scripts/external_versions.py apply
+        run: printf '%s' "$EDITS" | pipx run .github/scripts/external_versions.py apply
       - name: Create, update or close pull request
         id: pr
         uses: peter-evans/create-pull-request@v7

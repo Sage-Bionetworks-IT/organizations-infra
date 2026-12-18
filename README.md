@@ -76,7 +76,7 @@ are regenerated on each run, and closed once their directory has no updates left
 are flagged in the PR description. Other
 references, e.g. to aws-infra templates, are not updated. References it can't update, because the
 newest release didn't publish the referenced file, are listed in a comment on the PR for their
-directory. It can be run locally with `python3 .github/scripts/external_versions.py scan`.
+directory. It can be run locally with `pipx run .github/scripts/external_versions.py scan` (or `uv run`).
 
 
 ## Contributions
