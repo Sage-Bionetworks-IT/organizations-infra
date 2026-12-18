@@ -15,9 +15,9 @@
 # TODO: alerts in groups without an update PR only reach the run summary; follow up with a way to
 # surface them, e.g. a tracking issue.
 #
-# PRs opened with the default GITHUB_TOKEN do not trigger the `check` workflow; set the
-# EXTERNAL_VERSIONS_TOKEN secret to a GitHub App or fine-grained token (contents and
-# pull-requests write) to have checks run on them.
+# Requires the repo setting "Allow GitHub Actions to create and approve pull requests". PRs opened
+# with GITHUB_TOKEN don't trigger pull_request workflows, so the `check` workflow is dispatched on
+# the PR branch instead, which GITHUB_TOKEN is allowed to do.
 name: external-versions
 
 on:
@@ -66,6 +66,7 @@ jobs:
     name: update ${{ matrix.group }}
     runs-on: ubuntu-latest
     permissions:
+      actions: write   # to dispatch the check workflow
       contents: write
       pull-requests: write
     strategy:
@@ -83,7 +84,6 @@ jobs:
         id: pr
         uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ secrets.EXTERNAL_VERSIONS_TOKEN || github.token }}
           add-paths: ${{ join(matrix.files, ',') }}
           branch: ${{ matrix.branch }}
           delete-branch: true   # with no diff left, deletes the branch, which closes its PR
@@ -91,6 +91,13 @@ jobs:
           commit-message: ${{ matrix.title }}
           body: ${{ matrix.body }}
           author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+      - name: Run checks
+        if: contains(fromJSON('["created", "updated"]'), steps.pr.outputs.pull-request-operation)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ matrix.branch }}
+        run: gh workflow run check.yaml --ref "$BRANCH"
       - name: Comment on missing files
         if: steps.pr.outputs.pull-request-number && steps.pr.outputs.pull-request-operation != 'closed'
         env:
