@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Email alerts when the scheduled Systems Manager multi-account script execution Lambda
-  fails. A failure there means no Automation execution is started at all, so nothing
-  shows up in the Systems Manager Automation console.
+  fails (no Automation execution is started at all, so nothing shows up in the Systems
+  Manager Automation console), or when the Automation execution it starts does not succeed.
 Parameters:
   AlarmEmail:
     Type: String
@@ -11,6 +11,11 @@ Parameters:
     Type: String
     Default: MultiAccountScriptExecution
     Description: Name of the Lambda that starts the scheduled script execution Automation.
+  ScriptExecutionStackName:
+    Type: String
+    Description: >-
+      Name of the stack created from Scheduled-Script-Automation.yaml. Its exported
+      Automation document name is used to match Automation execution status events.
 Resources:
   AlarmTopic:
     Type: AWS::SNS::Topic
@@ -44,6 +49,58 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions:
         - !Ref AlarmTopic
+
+  AlarmTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref AlarmTopic
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowEventBridgePublish
+            Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref AlarmTopic
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt AutomationFailureRule.Arn
+
+  # The Lambda succeeds as soon as the Automation is started, so failures inside the
+  # Automation (e.g. the execution role is missing in a target account, or the script
+  # times out) never trip the Lambda alarm above. Alert on those separately.
+  AutomationFailureRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Scheduled script execution Automation did not succeed
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.ssm
+        detail-type:
+          - EC2 Automation Execution Status-change Notification
+        detail:
+          Definition:
+            - Fn::ImportValue: !Sub '${ScriptExecutionStackName}-AutomationDocumentName'
+          Status:
+            - Failed
+            - TimedOut
+            - Cancelled
+      Targets:
+        - Id: AlarmTopic
+          Arn: !Ref AlarmTopic
+          InputTransformer:
+            InputPathsMap:
+              executionId: $.detail.ExecutionId
+              status: $.detail.Status
+              region: $.region
+            InputTemplate: >-
+              "The scheduled script execution Automation (e.g. StackArmor Nessus agent installation)
+              ended with status <status>. Check Automation execution <executionId> in the Systems Manager
+              console (<region>), including its per-account child executions."
+
 Outputs:
   AlarmTopicArn:
     Description: SNS topic for Systems Manager Lambda failure alarms
