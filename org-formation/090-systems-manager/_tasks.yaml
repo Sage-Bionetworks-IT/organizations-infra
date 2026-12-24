@@ -67,8 +67,8 @@ StackArmorAgentInstallation:
     TargetTagValue: install-stack-armor-agent
     ScriptUrl: https://raw.githubusercontent.com/Sage-Bionetworks/infra-utils/v1.0.11/stack-armor/install-nessus-agent.sh
     ScriptParameters: STACK_ARMOR_KEY:/stack-armor/install-nessus-key
-    # Downloading, installing and linking the agent can exceed the 120s default
-    ExecutionTimeoutSeconds: 600
+    # Downloading, installing and linking the agent took ~6 min in testing, far over the 120s default
+    ExecutionTimeoutSeconds: 900
     # Don't let a failure in one account stop the run in the remaining accounts
     TargetLocationMaxErrors: '25%'
 
