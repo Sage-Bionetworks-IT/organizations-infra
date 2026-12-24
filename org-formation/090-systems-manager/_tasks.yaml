@@ -31,8 +31,25 @@ PatchManagerQuickSetup:
 # account. The automation to deploy the Synapse production stack will add the
 # necessary tags.  Other stacks deployed to the account will have to include
 # the tag in their deployment scripts.
+#
+# The Automation assumes AWS-SystemsManager-AutomationExecutionRole in each
+# target account, so that role must be deployed first (ScriptExecutionMembers).
+ScriptExecutionMembers:
+  Type: update-stacks
+  Template: AWS-SystemsManager-AutomationExecutionRole.yaml
+  StackName: !Sub '${resourcePrefix}-${appName}-script-execution-member'
+  StackDescription: Automation execution role assumed by the scheduled script execution (StackArmor Nessus install)
+  DefaultOrganizationBindingRegion: !Ref primaryRegion
+  DefaultOrganizationBinding:
+    Account: '*'
+    IncludeMasterAccount: true
+  Parameters:
+    ManagementAccountNumber: !Ref accountId
+
 StackArmorAgentInstallation:
   Type: update-stacks
+  DependsOn:
+    - ScriptExecutionMembers
   Template: Scheduled-Script-Automation.yaml
   StackName: !Sub '${resourcePrefix}-${appName}-script-execution'
   StackDescription: Setup Systems manager automatic script execution
@@ -50,9 +67,15 @@ StackArmorAgentInstallation:
     TargetTagValue: install-stack-armor-agent
     ScriptUrl: https://raw.githubusercontent.com/Sage-Bionetworks/infra-utils/v1.0.11/stack-armor/install-nessus-agent.sh
     ScriptParameters: STACK_ARMOR_KEY:/stack-armor/install-nessus-key
+    # Downloading, installing and linking the agent took ~6 min in testing, far over the 120s default
+    ExecutionTimeoutSeconds: 900
+    # Don't let a failure in one account stop the run in the remaining accounts
+    TargetLocationMaxErrors: '25%'
 
-# Email alerts when the scheduled script execution Lambda fails. When it fails,
-# no Automation execution starts, so nothing appears in the Automation console.
+# Email alerts when the scheduled script execution Lambda fails (no Automation
+# execution starts, so nothing appears in the Automation console), or when the
+# Automation it starts fails, e.g. because a target account is missing
+# AWS-SystemsManager-AutomationExecutionRole.
 SystemsManagerLambdaAlarms:
   Type: update-stacks
   DependsOn:
@@ -65,3 +88,4 @@ SystemsManagerLambdaAlarms:
     Account: !Ref accountId
   Parameters:
     AlarmEmail: it-alert-inbox@sagebase.org
+    ScriptExecutionStackName: !Sub '${resourcePrefix}-${appName}-script-execution'

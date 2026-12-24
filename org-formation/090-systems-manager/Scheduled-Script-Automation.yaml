@@ -27,6 +27,9 @@ Parameters:
   ExecutionRoleName:
     Type: String
     Default: AWS-SystemsManager-AutomationExecutionRole
+    # Deployed to every target account by AWS-SystemsManager-AutomationExecutionRole.yaml
+    # (ScriptExecutionMembers task in _tasks.yaml). If it is missing, the child
+    # executions fail but this Lambda still succeeds.
     Description: >-
       The Automation execution role to be assumed in target accounts during multi-account and multi-Region Automation operations.
   ExistingAutomationAdministrationRole:
@@ -342,3 +345,9 @@ Resources:
               - "wget -O $SCRIPT_PATH {{ ScriptUrl }}"
               - "chmod +x $SCRIPT_PATH"
               - "$SCRIPT_PATH"
+Outputs:
+  AutomationDocumentName:
+    Description: Name of the Automation document run by the scheduled script execution
+    Value: !Ref AutomationDocumentScriptExecution
+    Export:
+      Name: !Sub '${AWS::StackName}-AutomationDocumentName'
